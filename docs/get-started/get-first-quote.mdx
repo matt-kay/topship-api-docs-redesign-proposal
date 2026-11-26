@@ -1,0 +1,110 @@
+---
+sidebar_position: 3
+description: Request shipping rates between two cities using the Topship API.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Get your first shipping quote
+In this tutorial, you request shipping quotes for a 4 kg package from Yaba, Nigeria to Washington, United States. You'll use the returned `cost` and `pricingTier` when you book a shipment in the next tutorial.
+
+:::info
+
+Before you start, [request your API keys](/docs/get-started/request-api-keys) and [look up locations](/docs/get-started/look-up-locations).
+
+:::
+
+## 1. Build the shipment detail query
+The `/api/get-shipment-rate` endpoint takes a JSON object in the `shipmentDetail` query parameter. It specifies the sender city and country, the receiver city and country, and the total weight in kilograms:
+
+```json
+{
+  "senderDetails": {
+    "cityName": "Yaba",
+    "countryCode": "NG"
+  },
+  "receiverDetails": {
+    "cityName": "Washington",
+    "countryCode": "US"
+  },
+  "totalWeight": 4
+}
+```
+
+## 2. Send the rate request
+Serialize the JSON object and pass it in the `shipmentDetail` query parameter:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --get "https://topship-staging.africa/api/get-shipment-rate" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode 'shipmentDetail={"senderDetails":{"cityName":"Yaba","countryCode":"NG"},"receiverDetails":{"cityName":"Washington","countryCode":"US"},"totalWeight":4}'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const shipmentDetail = {
+  senderDetails: {
+    cityName: "Yaba",
+    countryCode: "NG",
+  },
+  receiverDetails: {
+    cityName: "Washington",
+    countryCode: "US",
+  },
+  totalWeight: 4,
+};
+
+const params = new URLSearchParams({
+  shipmentDetail: JSON.stringify(shipmentDetail),
+});
+
+const response = await fetch(`${BASE_URL}/get-shipment-rate?${params}`, {
+  method: "GET",
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+  },
+});
+
+const quotes = await response.json();
+console.log(JSON.stringify(quotes, null, 2));
+```
+  </TabItem>
+</Tabs>
+
+## 3. Read the response
+The endpoint returns an array of available shipping options, one for each pricing tier:
+
+```json
+[
+  {
+    "mode": "Express",
+    "cost": 4500000,
+    "duration": "3-5 business days",
+    "currency": "NGN",
+    "pricingTier": "Express"
+  },
+  {
+    "mode": "FedEx",
+    "cost": 5200000,
+    "duration": "3-5 business days",
+    "currency": "NGN",
+    "pricingTier": "FedEx"
+  }
+]
+```
+
+Pay attention to two fields from the option you choose:
+
+- `cost` is the base shipping fee in kobo. Pass this exact value as `shipmentCharge` when you save the shipment.
+- `pricingTier` identifies the tier you selected, such as `Budget`, `Express`, `FedEx`, `Premium`, or `LastMileBudget`.
+
+If you want a courier to pick up the package from the sender's address instead of dropping it off at a Topship hub, also call [Pickup rates](/docs/reference/rates-and-quotes/pickup-rates) to get the `pickupCharge`, `pickupId`, `deliveryLocation`, and `partner`.
+
+## Next step
+Use the quote to [book and pay for your first shipment](/docs/get-started/book-first-shipment).
+

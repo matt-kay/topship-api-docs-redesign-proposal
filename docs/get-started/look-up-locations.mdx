@@ -1,0 +1,140 @@
+---
+sidebar_position: 2
+description: Fetch supported countries, states, and cities from the Topship API.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Look up locations
+Before you request a shipping quote or book a shipment, you need valid country codes, state names, and city names. In this tutorial, you call the location endpoints to test your API key and inspect the location data for Nigeria.
+
+:::info
+
+Before you start, [request your API keys](/docs/get-started/request-api-keys) from Topship support.
+
+:::
+
+## 1. Get supported countries
+Send a `GET` request to `/api/get-countries` with your bearer token:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/get-countries" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function getCountries() {
+  const response = await fetch(`${BASE_URL}/get-countries`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Topship API error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getCountries()
+  .then((countries) => console.log("Countries:", countries.slice(0, 5)))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+The response returns an array of country objects:
+
+```json
+[
+  {
+    "code": "NG",
+    "name": "Nigeria"
+  },
+  {
+    "code": "US",
+    "name": "United States"
+  }
+]
+```
+
+Note the two-letter `code` such as `NG` or `US`. You pass this as `countryCode` in rate and booking requests.
+
+## 2. Get states in a country
+Pass `countryCode=NG` to `/api/get-states` to list the states in Nigeria:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/get-states?countryCode=NG" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const response = await fetch(`${BASE_URL}/get-states?countryCode=NG`, {
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+  },
+});
+
+console.log(await response.json());
+```
+  </TabItem>
+</Tabs>
+
+## 3. Get cities in a country
+Pass `countryCode=NG` to `/api/get-cities` to list the cities and postal codes supported for Nigeria:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/get-cities?countryCode=NG" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const response = await fetch(`${BASE_URL}/get-cities?countryCode=NG`, {
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+  },
+});
+
+const cities = await response.json();
+console.log(cities.slice(0, 5));
+```
+  </TabItem>
+</Tabs>
+
+The response includes each city's `cityName`, `suburbName`, and `postcode`:
+
+```json
+[
+  {
+    "cityName": "Yaba",
+    "suburbName": "Yaba",
+    "postcode": "101212"
+  }
+]
+```
+
+For every field on these endpoints, see [Countries](/docs/reference/locations/countries), [States](/docs/reference/locations/states), and [Cities](/docs/reference/locations/cities).
+
+## Next step
+Use the city and country codes to [get your first shipping quote](/docs/get-started/get-first-quote).
+

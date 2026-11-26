@@ -1,0 +1,269 @@
+---
+sidebar_position: 4
+description: Book a shipment as a draft, pay for it from your Topship wallet, and track its status.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Book and pay for your first shipment
+Booking a shipment in Topship is a two-step flow: first you save the shipment as a draft, and then you pay for it from your wallet. In this tutorial, you book a shipment using the quote from the previous step, pay for it, and check its tracking status.
+
+You'll learn how to:
+
+- Calculate the 7.5% value-added tax (VAT) in kobo.
+- Save a draft shipment with `/api/save-shipment`.
+- Pay for the draft shipment with `/api/pay-from-wallet`.
+- Check the shipment's live tracking details with `/api/track-shipment`.
+
+## Before you begin
+Complete the earlier tutorials:
+
+1. [Request your API keys](/docs/get-started/request-api-keys).
+2. [Look up locations](/docs/get-started/look-up-locations).
+3. [Get your first shipping quote](/docs/get-started/get-first-quote).
+
+## 1. Calculate charges in kobo
+All monetary fields sent to `/api/save-shipment` must be in kobo, which is the naira amount multiplied by 100:
+
+- `shipmentCharge`: must match the `cost` returned by `/api/get-shipment-rate`, for example `4500000` for ₦45,000.00.
+- `pickupCharge`: `0` for `DropOff`, or the `pickupCharge` from `/api/get-pickup-rates` for `PickUp`.
+- `insuranceCharge`: `0` when `insuranceType` is `None`.
+- `valueAddedTaxCharge`: must be 7.5% of the total charge. For a `totalCharge` of `4500000` kobo, 7.5% is `337500` kobo.
+
+To learn more about how charges add up, see [Pricing, kobo, and VAT](/docs/concepts/pricing-and-charges).
+
+:::note
+
+Keep `addressLine1`, `addressLine2`, and `addressLine3` to 45 characters or fewer each. Longer lines cause validation errors with downstream courier partners.
+
+:::
+
+## 2. Save the shipment as a draft
+Send a `POST` request to `/api/save-shipment` with the `shipment` array:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/save-shipment" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "shipment": [
+      {
+        "items": [
+          {
+            "category": "Gadgets",
+            "description": "Wireless headphones",
+            "weight": 4,
+            "quantity": 1,
+            "value": 15000000
+          }
+        ],
+        "itemCollectionMode": "DropOff",
+        "pricingTier": "Express",
+        "insuranceType": "None",
+        "insuranceCharge": 0,
+        "discount": 0,
+        "shipmentRoute": "Export",
+        "shipmentCharge": 4500000,
+        "pickupCharge": 0,
+        "valueAddedTaxCharge": 337500,
+        "senderDetail": {
+          "name": "Adaobi Okafor",
+          "email": "adaobi@example.com",
+          "phoneNumber": "+2348012345678",
+          "addressLine1": "268 Herbert Macaulay Way",
+          "addressLine2": "",
+          "addressLine3": "",
+          "country": "Nigeria",
+          "state": "Lagos",
+          "city": "Yaba",
+          "countryCode": "NG",
+          "postalCode": "101212"
+        },
+        "receiverDetail": {
+          "name": "Jordan Smith",
+          "email": "jordan@example.com",
+          "phoneNumber": "+12025550143",
+          "addressLine1": "1600 Pennsylvania Ave NW",
+          "addressLine2": "",
+          "addressLine3": "",
+          "country": "United States",
+          "state": "District of Columbia",
+          "city": "Washington",
+          "countryCode": "US",
+          "postalCode": "20500"
+        }
+      }
+    ]
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const shipmentCharge = 4500000;
+const valueAddedTaxCharge = Math.round(shipmentCharge * 0.075);
+
+const response = await fetch(`${BASE_URL}/save-shipment`, {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    shipment: [
+      {
+        items: [
+          {
+            category: "Gadgets",
+            description: "Wireless headphones",
+            weight: 4,
+            quantity: 1,
+            value: 15000000,
+          },
+        ],
+        itemCollectionMode: "DropOff",
+        pricingTier: "Express",
+        insuranceType: "None",
+        insuranceCharge: 0,
+        discount: 0,
+        shipmentRoute: "Export",
+        shipmentCharge,
+        pickupCharge: 0,
+        valueAddedTaxCharge,
+        senderDetail: {
+          name: "Adaobi Okafor",
+          email: "adaobi@example.com",
+          phoneNumber: "+2348012345678",
+          addressLine1: "268 Herbert Macaulay Way",
+          addressLine2: "",
+          addressLine3: "",
+          country: "Nigeria",
+          state: "Lagos",
+          city: "Yaba",
+          countryCode: "NG",
+          postalCode: "101212",
+        },
+        receiverDetail: {
+          name: "Jordan Smith",
+          email: "jordan@example.com",
+          phoneNumber: "+12025550143",
+          addressLine1: "1600 Pennsylvania Ave NW",
+          addressLine2: "",
+          addressLine3: "",
+          country: "United States",
+          state: "District of Columbia",
+          city: "Washington",
+          countryCode: "US",
+          postalCode: "20500",
+        },
+      },
+    ],
+  }),
+});
+
+const draft = await response.json();
+console.log("Draft ID:", draft.id, "Tracking ID:", draft.trackingId);
+```
+  </TabItem>
+</Tabs>
+
+The response returns the saved shipment object with `shipmentStatus` set to `"Draft"` and `isPaid` set to `false`:
+
+```json
+{
+  "id": "65ce1a4f9d8f8d8f8d8f8f8f",
+  "trackingId": "T619979552",
+  "isPaid": false,
+  "shipmentStatus": "Draft",
+  "shipmentRoute": "Export",
+  "pricingTier": "Express",
+  "shipmentCharge": 4500000,
+  "valueAddedTaxCharge": 337500,
+  "totalCharge": 4837500
+}
+```
+
+Copy the `id` and `trackingId` from the response.
+
+## 3. Pay for the shipment from your wallet
+Pass the draft shipment's `id` as `detail.shipmentId` to `/api/pay-from-wallet`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/pay-from-wallet" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "detail": {
+      "shipmentId": "65ce1a4f9d8f8d8f8d8f8f8f"
+    }
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const response = await fetch(`${BASE_URL}/pay-from-wallet`, {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    detail: {
+      shipmentId: "65ce1a4f9d8f8d8f8d8f8f8f",
+    },
+  }),
+});
+
+const paidShipment = await response.json();
+console.log("Paid:", paidShipment.isPaid, "Status:", paidShipment.shipmentStatus);
+```
+  </TabItem>
+</Tabs>
+
+When payment succeeds, `isPaid` becomes `true`, `shipmentStatus` updates from `Draft` to `Confirmed`, `AwaitingDropOff`, or `AwaitingPickUp`, and the response includes links to the `label`, `invoice`, and `trackingUrl`.
+
+## 4. Track the shipment
+Check the shipment's live tracking record by passing `trackingId` to `/api/track-shipment`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/track-shipment?trackingId=T619979552" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const response = await fetch(
+  `${BASE_URL}/track-shipment?trackingId=T619979552`,
+  {
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  },
+);
+
+const tracking = await response.json();
+console.log(tracking.status, tracking.message, tracking.itemLocation);
+```
+  </TabItem>
+</Tabs>
+
+## Next steps
+You've quoted, booked, paid for, and tracked a shipment. Next:
+
+- Learn how shipments move through statuses in [Shipment lifecycle](/docs/concepts/shipment-lifecycle).
+- Import items from abroad with [Book a Shop & Ship order](/docs/guides/book-shop-and-ship).
+- When you're ready for production, [go live](/docs/guides/go-live).
