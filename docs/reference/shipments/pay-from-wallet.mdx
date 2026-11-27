@@ -1,0 +1,153 @@
+---
+sidebar_position: 3
+description: Endpoint reference for paying for a draft shipment from your Topship wallet.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Pay for a shipment
+Use the pay from wallet endpoint to pay for a shipment that you previously saved as a draft with [Save a shipment](/docs/reference/shipments/save-shipment) or [Save a Shop & Ship order](/docs/reference/shipments/save-shop-and-ship).
+
+:::note
+
+If you call this endpoint with the ID of a shipment that you already paid for, where `isPaid` is `true`, Topship doesn't charge your wallet again and returns a notification that the shipment is already paid.
+
+:::
+
+## Endpoint
+<EndpointBadge method="POST" path="/api/pay-from-wallet" auth="Bearer YOUR_API_KEY • Content-Type: application/json" />
+
+## Request
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/pay-from-wallet" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "detail": {
+      "shipmentId": "65ce1a4f9d8f8d8f8d8f8f8f"
+    }
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function payForShipment(shipmentId) {
+  const response = await fetch(`${BASE_URL}/pay-from-wallet`, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      detail: {
+        shipmentId,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+payForShipment("65ce1a4f9d8f8d8f8d8f8f8f")
+  .then((shipment) => {
+    console.log("Paid:", shipment.isPaid, "Status:", shipment.shipmentStatus);
+    console.log("Label URL:", shipment.label);
+  })
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Request body fields
+The following table describes the request body fields:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `detail` | Yes | `object` | Wrapper object for the payment details |
+| `detail.shipmentId` | Yes | `string` | Database `id` of the draft shipment returned by [Save a shipment](/docs/reference/shipments/save-shipment) |
+
+## Response
+```json
+{
+  "id": "65ce1a4f9d8f8d8f8d8f8f8f",
+  "createdDate": "2026-11-27T08:00:00.000Z",
+  "updatedDate": "2026-11-27T08:05:00.000Z",
+  "trackingId": "T619979552",
+  "label": "https://api-topship.com/labels/T619979552.pdf",
+  "invoice": "https://api-topship.com/invoices/T619979552.pdf",
+  "trackingUrl": "https://topship.africa/track/T619979552",
+  "thirdPartyTrackingId": "794644790138",
+  "itemCollectionMode": "PickUp",
+  "isPaid": true,
+  "shipmentRoute": "Export",
+  "shipmentStatus": "Confirmed",
+  "pricingTier": "Express",
+  "insuranceType": "None",
+  "insuranceCharge": 0,
+  "pickupCharge": 250000,
+  "shipmentCharge": 4500000,
+  "commissionOnShipmentCharge": 0,
+  "totalCharge": 5106250,
+  "discount": 0,
+  "currency": "NGN",
+  "items": [
+    {
+      "category": "Gadgets",
+      "description": "Wireless headphones",
+      "weight": 2,
+      "quantity": 1,
+      "value": 15000000,
+      "dimension": {
+        "length": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "dimension": {
+    "length": 0,
+    "width": 0,
+    "height": 0
+  },
+  "senderDetail": {
+    "name": "Adaobi Okafor",
+    "email": "adaobi@example.com",
+    "phoneNumber": "+2348012345678",
+    "addressLine1": "268 Herbert Macaulay Way",
+    "addressLine2": "",
+    "addressLine3": "",
+    "country": "Nigeria",
+    "state": "Lagos",
+    "city": "Yaba",
+    "countryCode": "NG",
+    "postalCode": "101212"
+  },
+  "receiverDetail": {
+    "name": "Jordan Smith",
+    "email": "jordan@example.com",
+    "phoneNumber": "+12025550143",
+    "addressLine1": "1600 Pennsylvania Ave NW",
+    "addressLine2": "",
+    "addressLine3": "",
+    "country": "United States",
+    "state": "District of Columbia",
+    "city": "Washington",
+    "countryCode": "US",
+    "postalCode": "20500"
+  },
+  "estimatedDeliveryDate": "2026-12-03T08:00:00.000Z",
+  "valueAddedTaxCharge": 356250
+}
+```
+
+## Response fields
+The response returns the updated shipment object with `isPaid` set to `true`. For the description of every field on the shipment object, see [Response fields](/docs/reference/shipments/save-shipment#response-fields) on the Save a shipment page.

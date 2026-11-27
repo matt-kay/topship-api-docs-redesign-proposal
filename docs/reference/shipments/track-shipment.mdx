@@ -1,0 +1,132 @@
+---
+sidebar_position: 6
+description: Endpoint reference for tracking a shipment by its tracking ID.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Track a shipment
+Use the track shipment endpoint to get the current tracking status, status message, item location, and transshipment point of a booked shipment using its `trackingId`.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/track-shipment" auth="Bearer YOUR_API_KEY" />
+
+## Request
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/track-shipment?trackingId=T619979552" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function trackShipment(trackingId) {
+  const params = new URLSearchParams({ trackingId });
+  const response = await fetch(`${BASE_URL}/track-shipment?${params}`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+trackShipment("T619979552")
+  .then((tracking) => {
+    console.log(tracking.trackingId, tracking.status, tracking.itemLocation);
+  })
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The following table describes the query parameter:
+
+| Query parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `trackingId` | Yes | `string` | Topship tracking ID of the shipment, for example `"T619979552"` |
+
+## Response
+```json
+{
+  "id": "65ce1c9f9d8f8d8f8d8f8f91",
+  "createdDate": "2026-11-27T08:00:00.000Z",
+  "updatedDate": "2026-11-28T14:20:00.000Z",
+  "trackingId": "T619979552",
+  "status": "InTransit",
+  "message": "Shipment has departed Lagos hub",
+  "itemLocation": "Lagos International Airport",
+  "transshipmentPoint": "London Heathrow",
+  "shipments": [
+    {
+      "items": [
+        {
+          "category": "Gadgets",
+          "description": "Wireless headphones",
+          "weight": 2,
+          "quantity": 1,
+          "value": 15000000,
+          "dimension": {
+            "length": 0,
+            "width": 0,
+            "height": 0
+          }
+        }
+      ],
+      "senderDetail": {
+        "name": "Adaobi Okafor",
+        "email": "adaobi@example.com",
+        "phoneNumber": "+2348012345678",
+        "addressLine1": "268 Herbert Macaulay Way",
+        "addressLine2": "",
+        "addressLine3": "",
+        "country": "Nigeria",
+        "state": "Lagos",
+        "city": "Yaba",
+        "countryCode": "NG",
+        "postalCode": "101212"
+      },
+      "receiverDetail": {
+        "name": "Jordan Smith",
+        "email": "jordan@example.com",
+        "phoneNumber": "+12025550143",
+        "addressLine1": "1600 Pennsylvania Ave NW",
+        "addressLine2": "",
+        "addressLine3": "",
+        "country": "United States",
+        "state": "District of Columbia",
+        "city": "Washington",
+        "countryCode": "US",
+        "postalCode": "20500"
+      },
+      "estimatedDeliveryDate": "2026-12-03T08:00:00.000Z",
+      "valueAddedTaxCharge": 356250
+    }
+  ]
+}
+```
+
+## Response fields
+The following table describes the response fields:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Unique identifier of the tracking record |
+| `createdDate` | `string` | Creation timestamp in ISO 8601 format |
+| `updatedDate` | `string` | Last update timestamp in ISO 8601 format |
+| `trackingId` | `string` | Topship tracking ID |
+| `status` | `string` | Current tracking status of the shipment |
+| `message` | `string` | Human-readable status update message |
+| `itemLocation` | `string` | Current physical location of the shipment |
+| `transshipmentPoint` | `string` | Transit or hub transfer location |
+| `shipments` | `array` | Associated shipment details, including `items`, `senderDetail`, `receiverDetail`, `estimatedDeliveryDate`, and `valueAddedTaxCharge` |

@@ -1,0 +1,314 @@
+---
+sidebar_position: 1
+description: Endpoint reference for booking a shipment as a draft before wallet payment.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Save a shipment
+Use the save shipment endpoint to book a standard shipment as a draft. Topship stores the shipment in the database with `shipmentStatus` set to `Draft` and `isPaid` set to `false`. To pay for the draft and confirm the booking, pass the returned `id` to [Pay for a shipment](/docs/reference/shipments/pay-from-wallet).
+
+:::important
+
+Follow these four validation rules when building your request:
+
+1. **Address length limit**: `addressLine1`, `addressLine2`, and `addressLine3` in `senderDetail` and `receiverDetail` have a maximum length of 45 characters each.
+2. **Charges in kobo**: all charge values are in kobo, not naira. Multiply naira amounts by 100.
+3. **Exact quote charge**: `shipmentCharge` must come directly from the `cost` field returned by [Shipment rates](/docs/reference/rates-and-quotes/shipment-rates).
+4. **7.5% VAT**: `valueAddedTaxCharge` must always be 7.5% of `totalCharge`. See [Pricing, kobo, and VAT](/docs/concepts/pricing-and-charges).
+
+:::
+
+## Endpoint
+<EndpointBadge method="POST" path="/api/save-shipment" auth="Bearer YOUR_API_KEY • Content-Type: application/json" />
+
+## Request
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/save-shipment" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "shipment": [
+      {
+        "items": [
+          {
+            "category": "Gadgets",
+            "description": "Wireless headphones",
+            "weight": 2,
+            "quantity": 1,
+            "value": 15000000
+          }
+        ],
+        "itemCollectionMode": "PickUp",
+        "pricingTier": "Express",
+        "insuranceType": "None",
+        "insuranceCharge": 0,
+        "discount": 0,
+        "shipmentRoute": "Export",
+        "shipmentCharge": 4500000,
+        "pickupCharge": 250000,
+        "deliveryLocation": "Topship Yaba Hub",
+        "pickupId": "pk_987654321",
+        "pickupPartner": "Fez",
+        "valueAddedTaxCharge": 356250,
+        "senderDetail": {
+          "name": "Adaobi Okafor",
+          "email": "adaobi@example.com",
+          "phoneNumber": "+2348012345678",
+          "addressLine1": "268 Herbert Macaulay Way",
+          "addressLine2": "",
+          "addressLine3": "",
+          "country": "Nigeria",
+          "state": "Lagos",
+          "city": "Yaba",
+          "countryCode": "NG",
+          "postalCode": "101212"
+        },
+        "receiverDetail": {
+          "name": "Jordan Smith",
+          "email": "jordan@example.com",
+          "phoneNumber": "+12025550143",
+          "addressLine1": "1600 Pennsylvania Ave NW",
+          "addressLine2": "",
+          "addressLine3": "",
+          "country": "United States",
+          "state": "District of Columbia",
+          "city": "Washington",
+          "countryCode": "US",
+          "postalCode": "20500"
+        }
+      }
+    ]
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function saveShipment(shipmentPayload) {
+  const response = await fetch(`${BASE_URL}/save-shipment`, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      shipment: [shipmentPayload],
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+saveShipment({
+  items: [
+    {
+      category: "Gadgets",
+      description: "Wireless headphones",
+      weight: 2,
+      quantity: 1,
+      value: 15000000,
+    },
+  ],
+  itemCollectionMode: "PickUp",
+  pricingTier: "Express",
+  insuranceType: "None",
+  insuranceCharge: 0,
+  discount: 0,
+  shipmentRoute: "Export",
+  shipmentCharge: 4500000,
+  pickupCharge: 250000,
+  deliveryLocation: "Topship Yaba Hub",
+  pickupId: "pk_987654321",
+  pickupPartner: "Fez",
+  valueAddedTaxCharge: 356250,
+  senderDetail: {
+    name: "Adaobi Okafor",
+    email: "adaobi@example.com",
+    phoneNumber: "+2348012345678",
+    addressLine1: "268 Herbert Macaulay Way",
+    addressLine2: "",
+    addressLine3: "",
+    country: "Nigeria",
+    state: "Lagos",
+    city: "Yaba",
+    countryCode: "NG",
+    postalCode: "101212",
+  },
+  receiverDetail: {
+    name: "Jordan Smith",
+    email: "jordan@example.com",
+    phoneNumber: "+12025550143",
+    addressLine1: "1600 Pennsylvania Ave NW",
+    addressLine2: "",
+    addressLine3: "",
+    country: "United States",
+    state: "District of Columbia",
+    city: "Washington",
+    countryCode: "US",
+    postalCode: "20500",
+  },
+})
+  .then((draft) => console.log("Saved draft:", draft.id, draft.trackingId))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Request body fields
+The request body has a top-level `shipment` array of shipment objects. The following table describes the fields on each shipment object in `shipment[]`:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `items` | Yes | `array` | Items included in the shipment |
+| `items[].category` | Yes | `string` | Item category enum, such as `Gadgets`, `Appliance`, or `Document`. See [Item categories](/docs/concepts/item-categories#item-categories) for all 50 allowed values |
+| `items[].description` | Yes | `string` | Description of the item |
+| `items[].weight` | Yes | `number` | Weight of the item in kilograms |
+| `items[].quantity` | Yes | `number` | Number of units of this item |
+| `items[].value` | Yes | `number` | Declared monetary value of the item in kobo |
+| `itemCollectionMode` | Yes | `string` | How Topship receives the package: `DropOff` or `PickUp` |
+| `pricingTier` | Yes | `string` | Pricing tier from [Shipment rates](/docs/reference/rates-and-quotes/shipment-rates): `Budget`, `Express`, `FedEx`, `Premium`, or `LastMileBudget` |
+| `insuranceType` | Yes | `string` | Insurance coverage level: `None`, `Premium`, or `Extended` |
+| `insuranceCharge` | Yes | `number` | Insurance charge in kobo. Use `0` when `insuranceType` is `None` |
+| `discount` | Yes | `number` | Discount amount in kobo. Use `0` if none |
+| `shipmentRoute` | Yes | `string` | Route classification: `Import`, `Export`, or `Domestic` |
+| `shipmentCharge` | Yes | `number` | Base shipping charge in kobo, strictly from `cost` in [Shipment rates](/docs/reference/rates-and-quotes/shipment-rates) |
+| `pickupCharge` | Yes | `number` | Pickup fee in kobo from [Pickup rates](/docs/reference/rates-and-quotes/pickup-rates), or `0` for `DropOff` |
+| `deliveryLocation` | No | `string` | Topship drop-off hub from [Pickup rates](/docs/reference/rates-and-quotes/pickup-rates). Required when `itemCollectionMode` is `PickUp` |
+| `pickupId` | No | `string` | Pickup quote identifier from [Pickup rates](/docs/reference/rates-and-quotes/pickup-rates). Required when `itemCollectionMode` is `PickUp` |
+| `pickupPartner` | No | `string` | Last-mile courier partner from [Pickup rates](/docs/reference/rates-and-quotes/pickup-rates): `Fez`, `Standard`, `Dellyman`, `Sendstack`, or `Messenger`. Required when `itemCollectionMode` is `PickUp` |
+| `valueAddedTaxCharge` | Yes | `number` | 7.5% of `totalCharge`, in kobo |
+| `senderDetail` | Yes | `object` | Sender contact and address object. See [Address fields](#address-fields) |
+| `receiverDetail` | Yes | `object` | Receiver contact and address object. See [Address fields](#address-fields) |
+
+### Address fields
+Both `senderDetail` and `receiverDetail` use the same structure. The following table describes each address field:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | Yes | `string` | Full name of the sender or receiver |
+| `email` | Yes | `string` | Contact email address |
+| `phoneNumber` | Yes | `string` | Phone number |
+| `addressLine1` | Yes | `string` | Street address line 1, up to 45 characters |
+| `addressLine2` | No | `string` | Street address line 2, up to 45 characters |
+| `addressLine3` | No | `string` | Street address line 3, up to 45 characters |
+| `country` | Yes | `string` | Country name, for example `"Nigeria"` |
+| `state` | Yes | `string` | State name from [States](/docs/reference/locations/states), for example `"Lagos"` |
+| `city` | Yes | `string` | City name from [Cities](/docs/reference/locations/cities), for example `"Yaba"` |
+| `countryCode` | Yes | `string` | Two-letter country code from [Countries](/docs/reference/locations/countries), for example `"NG"` |
+| `postalCode` | Yes | `string` | Postal code from [Cities](/docs/reference/locations/cities), for example `"101212"` |
+
+## Response
+```json
+{
+  "id": "65ce1a4f9d8f8d8f8d8f8f8f",
+  "createdDate": "2026-11-27T08:00:00.000Z",
+  "updatedDate": "2026-11-27T08:00:00.000Z",
+  "trackingId": "T619979552",
+  "label": "",
+  "invoice": "",
+  "trackingUrl": "https://topship.africa/track/T619979552",
+  "thirdPartyTrackingId": "",
+  "itemCollectionMode": "PickUp",
+  "isPaid": false,
+  "shipmentRoute": "Export",
+  "shipmentStatus": "Draft",
+  "pricingTier": "Express",
+  "insuranceType": "None",
+  "insuranceCharge": 0,
+  "pickupCharge": 250000,
+  "shipmentCharge": 4500000,
+  "commissionOnShipmentCharge": 0,
+  "totalCharge": 5106250,
+  "discount": 0,
+  "currency": "NGN",
+  "items": [
+    {
+      "category": "Gadgets",
+      "description": "Wireless headphones",
+      "weight": 2,
+      "quantity": 1,
+      "value": 15000000,
+      "dimension": {
+        "length": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "dimension": {
+    "length": 0,
+    "width": 0,
+    "height": 0
+  },
+  "senderDetail": {
+    "name": "Adaobi Okafor",
+    "email": "adaobi@example.com",
+    "phoneNumber": "+2348012345678",
+    "addressLine1": "268 Herbert Macaulay Way",
+    "addressLine2": "",
+    "addressLine3": "",
+    "country": "Nigeria",
+    "state": "Lagos",
+    "city": "Yaba",
+    "countryCode": "NG",
+    "postalCode": "101212"
+  },
+  "receiverDetail": {
+    "name": "Jordan Smith",
+    "email": "jordan@example.com",
+    "phoneNumber": "+12025550143",
+    "addressLine1": "1600 Pennsylvania Ave NW",
+    "addressLine2": "",
+    "addressLine3": "",
+    "country": "United States",
+    "state": "District of Columbia",
+    "city": "Washington",
+    "countryCode": "US",
+    "postalCode": "20500"
+  },
+  "estimatedDeliveryDate": "2026-12-03T08:00:00.000Z",
+  "valueAddedTaxCharge": 356250
+}
+```
+
+## Response fields
+The following table describes the fields on a shipment response object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Unique database ID of the shipment. Pass this as `detail.shipmentId` to [Pay for a shipment](/docs/reference/shipments/pay-from-wallet) |
+| `createdDate` | `string` | ISO 8601 timestamp when you created the shipment |
+| `updatedDate` | `string` | ISO 8601 timestamp when Topship last updated the shipment |
+| `trackingId` | `string` | Topship tracking ID, for example `"T619979552"`. Pass this to [Track a shipment](/docs/reference/shipments/track-shipment) |
+| `label` | `string` | URL to the shipping label or waybill |
+| `invoice` | `string` | URL to the shipment invoice |
+| `trackingUrl` | `string` | Customer-facing tracking URL |
+| `thirdPartyTrackingId` | `string` | Downstream carrier tracking number, when assigned |
+| `itemCollectionMode` | `string` | Collection mode: `DropOff` or `PickUp` |
+| `isPaid` | `boolean` | `false` on a new draft, `true` after wallet payment |
+| `shipmentRoute` | `string` | Route classification: `Import`, `Export`, or `Domestic` |
+| `shipmentStatus` | `string` | Current shipment status. Starts as `Draft`. See [Shipment statuses](/docs/concepts/shipment-lifecycle#shipment-statuses) |
+| `pricingTier` | `string` | Selected pricing tier: `Budget`, `Express`, `FedEx`, `Premium`, or `LastMileBudget` |
+| `insuranceType` | `string` | Selected insurance type: `None`, `Premium`, or `Extended` |
+| `insuranceCharge` | `number` | Insurance charge in kobo |
+| `pickupCharge` | `number` | Last-mile pickup charge in kobo |
+| `shipmentCharge` | `number` | Base shipping charge in kobo |
+| `commissionOnShipmentCharge` | `number` | Commission on the shipment charge in kobo |
+| `totalCharge` | `number` | Total amount charged for the shipment in kobo |
+| `discount` | `number` | Discount applied in kobo |
+| `currency` | `string` | Currency code |
+| `items` | `array` | Array of shipment items, including `category`, `description`, `weight`, `quantity`, `value`, and `dimension` with `length`, `width`, and `height` |
+| `dimension` | `object` | Overall shipment dimensions with `length`, `width`, and `height` |
+| `senderDetail` | `object` | Sender contact and address details |
+| `receiverDetail` | `object` | Receiver contact and address details |
+| `estimatedDeliveryDate` | `string` | Estimated delivery timestamp in ISO 8601 format |
+| `valueAddedTaxCharge` | `number` | 7.5% value-added tax charge in kobo |

@@ -1,0 +1,142 @@
+---
+sidebar_position: 7
+description: Endpoint reference for canceling a draft or confirmed shipment by ID.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Cancel a shipment
+Use the cancel shipment endpoint to cancel a shipment whose `shipmentStatus` is `Draft` or `Confirmed`.
+
+:::warning
+
+You can cancel only shipments with a `shipmentStatus` of `Draft` or `Confirmed` with this endpoint. Once a shipment transitions past `Confirmed` into processing, pickup, or transit, contact Topship customer service to cancel it. See [Cancel a shipment](/docs/guides/cancel-shipment).
+
+:::
+
+## Endpoint
+<EndpointBadge method="POST" path="/api/cancel-shipment" auth="Bearer YOUR_API_KEY • Content-Type: application/json" />
+
+## Request
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/cancel-shipment" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "id": "5e9f8f9f8d8f8d8f8d8f8f8f"
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function cancelShipmentById(id) {
+  const response = await fetch(`${BASE_URL}/cancel-shipment`, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ id }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+cancelShipmentById("5e9f8f9f8d8f8d8f8d8f8f8f")
+  .then((shipment) => console.log("Canceled:", shipment.id, shipment.shipmentStatus))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Request body fields
+The following table describes the request body field:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | Yes | `string` | Database ID of the shipment to cancel |
+
+## Response
+```json
+{
+  "id": "5e9f8f9f8d8f8d8f8d8f8f8f",
+  "createdDate": "2026-11-27T08:00:00.000Z",
+  "updatedDate": "2026-11-27T08:10:00.000Z",
+  "trackingId": "T619979552",
+  "label": "",
+  "invoice": "",
+  "trackingUrl": "https://topship.africa/track/T619979552",
+  "thirdPartyTrackingId": "",
+  "itemCollectionMode": "DropOff",
+  "isPaid": false,
+  "shipmentRoute": "Export",
+  "shipmentStatus": "Cancelled",
+  "pricingTier": "Express",
+  "insuranceType": "None",
+  "insuranceCharge": 0,
+  "pickupCharge": 0,
+  "shipmentCharge": 4500000,
+  "commissionOnShipmentCharge": 0,
+  "totalCharge": 4837500,
+  "discount": 0,
+  "currency": "NGN",
+  "items": [
+    {
+      "category": "Gadgets",
+      "description": "Wireless headphones",
+      "weight": 2,
+      "quantity": 1,
+      "value": 15000000,
+      "dimension": {
+        "length": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "dimension": {
+    "length": 0,
+    "width": 0,
+    "height": 0
+  },
+  "senderDetail": {
+    "name": "Adaobi Okafor",
+    "email": "adaobi@example.com",
+    "phoneNumber": "+2348012345678",
+    "addressLine1": "268 Herbert Macaulay Way",
+    "addressLine2": "",
+    "addressLine3": "",
+    "country": "Nigeria",
+    "state": "Lagos",
+    "city": "Yaba",
+    "countryCode": "NG",
+    "postalCode": "101212"
+  },
+  "receiverDetail": {
+    "name": "Jordan Smith",
+    "email": "jordan@example.com",
+    "phoneNumber": "+12025550143",
+    "addressLine1": "1600 Pennsylvania Ave NW",
+    "addressLine2": "",
+    "addressLine3": "",
+    "country": "United States",
+    "state": "District of Columbia",
+    "city": "Washington",
+    "countryCode": "US",
+    "postalCode": "20500"
+  },
+  "estimatedDeliveryDate": "2026-12-03T08:00:00.000Z"
+}
+```
+
+## Response fields
+The response returns the updated shipment object with `shipmentStatus` updated to `"Cancelled"`. For the description of every field on the shipment object, see [Response fields](/docs/reference/shipments/save-shipment#response-fields) on the Save a shipment page.

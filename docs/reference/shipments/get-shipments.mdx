@@ -1,0 +1,174 @@
+---
+sidebar_position: 4
+description: Endpoint reference for listing and filtering booked shipments.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Booked shipments
+Use the booked shipments endpoint to list all shipments booked on your account, with pagination and filtering by date range, keyword, status, payment state, route, and pricing tier.
+
+:::note
+
+On every shipment record, `valueAddedTaxCharge` is 7.5% of `totalCharge`.
+
+:::
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/get-shipments" auth="Bearer YOUR_API_KEY" />
+
+## Request
+Pass a JSON-encoded `filter` object in the query string:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --get "https://topship-staging.africa/api/get-shipments" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode 'filter={"take":10,"page":2}'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function getBookedShipments(filter = { take: 10, page: 1 }) {
+  const params = new URLSearchParams({
+    filter: JSON.stringify(filter),
+  });
+
+  const response = await fetch(`${BASE_URL}/get-shipments?${params}`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getBookedShipments({ take: 10, page: 2 })
+  .then((data) => {
+    console.log(`Page ${data.currentPage} of ${data.totalPages} (${data.totalCount} total)`);
+    console.log(data.list);
+  })
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The `filter` query parameter accepts a JSON object. The following table describes the fields you can pass inside `filter`:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `take` | No | `number` | Number of shipments to return per page, for example `10` |
+| `page` | No | `number` | Page number to retrieve, starting at `1` |
+| `dateRange` | No | `object` | Date range filter with `from` and `to` ISO 8601 timestamps |
+| `dateRange.from` | No | `string` | Start timestamp in ISO 8601 format |
+| `dateRange.to` | No | `string` | End timestamp in ISO 8601 format |
+| `keyword` | No | `string` | Search keyword matching tracking ID, sender, or receiver |
+| `itemCollectionMode` | No | `string` | Filter by collection mode: `DropOff` or `PickUp` |
+| `shipmentStatus` | No | `string` | Filter by any of the 27 shipment statuses. See [Shipment statuses](/docs/concepts/shipment-lifecycle#shipment-statuses) |
+| `pricingTier` | No | `string` | Filter by pricing tier: `Budget`, `Express`, `FedEx`, `Premium`, or `LastMileBudget` |
+| `insuranceType` | No | `string` | Filter by insurance type: `None`, `Premium`, or `Extended` |
+| `shipmentRoute` | No | `string` | Filter by route: `Import`, `Export`, or `Domestic` |
+| `isPaid` | No | `boolean` | Filter by payment status: `true` or `false` |
+| `isSLAExpired` | No | `boolean` | Filter by whether the delivery SLA has expired: `true` or `false` |
+| `estimatedDeliveryDate` | No | `string` | Filter by estimated delivery date in ISO 8601 format |
+
+## Response
+```json
+{
+  "totalPages": 5,
+  "currentPage": 2,
+  "totalCount": 48,
+  "list": [
+    {
+      "id": "65ce1a4f9d8f8d8f8d8f8f8f",
+      "createdDate": "2026-11-27T08:00:00.000Z",
+      "updatedDate": "2026-11-27T08:05:00.000Z",
+      "trackingId": "T619979552",
+      "label": "https://api-topship.com/labels/T619979552.pdf",
+      "invoice": "https://api-topship.com/invoices/T619979552.pdf",
+      "trackingUrl": "https://topship.africa/track/T619979552",
+      "thirdPartyTrackingId": "794644790138",
+      "itemCollectionMode": "PickUp",
+      "isPaid": true,
+      "shipmentRoute": "Export",
+      "shipmentStatus": "Confirmed",
+      "pricingTier": "Express",
+      "insuranceType": "None",
+      "insuranceCharge": 0,
+      "pickupCharge": 250000,
+      "shipmentCharge": 4500000,
+      "commissionOnShipmentCharge": 0,
+      "totalCharge": 5106250,
+      "discount": 0,
+      "currency": "NGN",
+      "items": [
+        {
+          "category": "Gadgets",
+          "description": "Wireless headphones",
+          "weight": 2,
+          "quantity": 1,
+          "value": 15000000,
+          "dimension": {
+            "length": 0,
+            "width": 0,
+            "height": 0
+          }
+        }
+      ],
+      "dimension": {
+        "length": 0,
+        "width": 0,
+        "height": 0
+      },
+      "senderDetail": {
+        "name": "Adaobi Okafor",
+        "email": "adaobi@example.com",
+        "phoneNumber": "+2348012345678",
+        "addressLine1": "268 Herbert Macaulay Way",
+        "addressLine2": "",
+        "addressLine3": "",
+        "country": "Nigeria",
+        "state": "Lagos",
+        "city": "Yaba",
+        "countryCode": "NG",
+        "postalCode": "101212"
+      },
+      "receiverDetail": {
+        "name": "Jordan Smith",
+        "email": "jordan@example.com",
+        "phoneNumber": "+12025550143",
+        "addressLine1": "1600 Pennsylvania Ave NW",
+        "addressLine2": "",
+        "addressLine3": "",
+        "country": "United States",
+        "state": "District of Columbia",
+        "city": "Washington",
+        "countryCode": "US",
+        "postalCode": "20500"
+      },
+      "estimatedDeliveryDate": "2026-12-03T08:00:00.000Z",
+      "valueAddedTaxCharge": 356250
+    }
+  ]
+}
+```
+
+## Response fields
+The following table describes the top-level pagination fields:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `totalPages` | `number` | Total number of pages matching the filter |
+| `currentPage` | `number` | Current page number returned |
+| `totalCount` | `number` | Total number of shipments matching the filter |
+| `list` | `array` | Array of shipment objects on this page. For the fields on each shipment object, see [Response fields](/docs/reference/shipments/save-shipment#response-fields) on the Save a shipment page |

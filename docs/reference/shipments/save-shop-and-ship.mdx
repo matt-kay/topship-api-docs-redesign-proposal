@@ -1,0 +1,224 @@
+---
+sidebar_position: 2
+description: Endpoint reference for booking a Shop & Ship order as a draft.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Save a Shop & Ship order
+Use the save Shop & Ship endpoint to book a Shop & Ship import order as a draft. Topship stores the order in the database with `status` set to `Draft`. You can then pay for the draft order using [Pay for a shipment](/docs/reference/shipments/pay-from-wallet).
+
+:::important
+
+Follow these two rules when building your request:
+
+1. **Charges in kobo**: all charges—except the `amountDue` field inside the stringified `itemDescription` array—are in kobo, not naira. Multiply naira charge values by 100.
+2. **Exact quote charge**: `shopnship.initialCharge` must come directly from the `cost` field returned by [Shop & Ship rates](/docs/reference/rates-and-quotes/shop-and-ship-rates).
+
+:::
+
+## Endpoint
+<EndpointBadge method="POST" path="/api/save-shopnship" auth="Bearer YOUR_API_KEY • Content-Type: application/json" />
+
+## Request
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/save-shopnship" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "coupon": "",
+    "shopnship": {
+      "itemDescription": "[{\"quantity\":\"1\",\"proofOfId\":\"https://example.com/id.pdf\",\"amountDue\":150,\"trackingNumber\":\"1Z999AA10123456784\",\"estimatedWeight\":1,\"evidenceOfPurchase\":\"https://example.com/receipt.pdf\",\"additionalInformation\":\"Handle with care\",\"category\":\"Appliance\"}]",
+      "email": "adaobi@example.com",
+      "phoneNumber": "+2348012345678",
+      "packageName": "Coffee Maker",
+      "shippingFrom": "UK",
+      "deliveryName": "Adaobi Okafor",
+      "deliveryCity": "Yaba",
+      "deliveryState": "Lagos",
+      "initialCharge": 2500000,
+      "deliveryAddress": "268 Herbert Macaulay Way",
+      "insuranceCharge": 0,
+      "uploadingMyDocuments": true,
+      "receiverPaymentDetails": false,
+      "insuranceType": "None",
+      "pricingTier": "Express"
+    }
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function saveShopAndShip({ coupon = "", shopnship }) {
+  const response = await fetch(`${BASE_URL}/save-shopnship`, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ coupon, shopnship }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+const items = [
+  {
+    quantity: "1",
+    proofOfId: "https://example.com/id.pdf",
+    amountDue: 150,
+    trackingNumber: "1Z999AA10123456784",
+    estimatedWeight: 1,
+    evidenceOfPurchase: "https://example.com/receipt.pdf",
+    additionalInformation: "Handle with care",
+    category: "Appliance",
+  },
+];
+
+saveShopAndShip({
+  coupon: "",
+  shopnship: {
+    itemDescription: JSON.stringify(items),
+    email: "adaobi@example.com",
+    phoneNumber: "+2348012345678",
+    packageName: "Coffee Maker",
+    shippingFrom: "UK",
+    deliveryName: "Adaobi Okafor",
+    deliveryCity: "Yaba",
+    deliveryState: "Lagos",
+    initialCharge: 2500000,
+    deliveryAddress: "268 Herbert Macaulay Way",
+    insuranceCharge: 0,
+    uploadingMyDocuments: true,
+    receiverPaymentDetails: false,
+    insuranceType: "None",
+    pricingTier: "Express",
+  },
+})
+  .then((order) => console.log("Saved Shop & Ship draft:", order.id, order.trackingId))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Request body fields
+The following table describes the request body fields:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `coupon` | No | `string` | Discount coupon code, or empty string `""` |
+| `shopnship` | Yes | `object` | Shop & Ship order details |
+| `shopnship.itemDescription` | Yes | `string` | JSON-stringified array of item objects. See [Item description fields](#item-description-fields) |
+| `shopnship.email` | Yes | `string` | Customer's email address |
+| `shopnship.phoneNumber` | Yes | `string` | Customer's phone number |
+| `shopnship.packageName` | Yes | `string` | Name or label for the package |
+| `shopnship.shippingFrom` | Yes | `string` | Origin country or hub identifier, for example `"UK"` |
+| `shopnship.deliveryName` | Yes | `string` | Recipient's full name |
+| `shopnship.deliveryCity` | Yes | `string` | Destination city name |
+| `shopnship.deliveryState` | Yes | `string` | Destination state name |
+| `shopnship.deliveryAddress` | Yes | `string` | Destination street address |
+| `shopnship.initialCharge` | Yes | `number` | Initial shipping charge in kobo, strictly from `cost` in [Shop & Ship rates](/docs/reference/rates-and-quotes/shop-and-ship-rates) |
+| `shopnship.insuranceCharge` | Yes | `number` | Insurance charge in kobo |
+| `shopnship.uploadingMyDocuments` | Yes | `boolean` | Whether the customer is uploading their own supporting documents |
+| `shopnship.receiverPaymentDetails` | Yes | `boolean` | Whether payment details belong to the receiver |
+| `shopnship.insuranceType` | Yes | `string` | Insurance coverage level: `None`, `Premium`, or `Extended` |
+| `shopnship.pricingTier` | Yes | `string` | Shop & Ship pricing tier: `Budget`, `Express`, `Standard`, `Premium`, or `Regular` |
+
+### Item description fields
+Each object inside the JSON-stringified `shopnship.itemDescription` array has the fields in the following table:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `quantity` | Yes | `string` or `number` | Number of units of this item |
+| `proofOfId` | No | `string` | URL or reference to the customer's proof of ID document |
+| `amountDue` | Yes | `number` | Declared amount due for the item, not multiplied by 100 |
+| `trackingNumber` | No | `string` | Merchant or local courier tracking number for delivery to Topship's overseas hub |
+| `estimatedWeight` | Yes | `number` | Estimated weight of the item in kilograms |
+| `evidenceOfPurchase` | No | `string` | URL or reference to the purchase receipt or invoice |
+| `additionalInformation` | No | `string` | Extra notes or handling instructions for the item |
+| `category` | Yes | `string` | Item category enum, such as `Appliance`. For all 50 allowed values, see [Item categories](/docs/concepts/item-categories#item-categories) |
+
+## Response
+```json
+{
+  "id": "65ce1b8f9d8f8d8f8d8f8f90",
+  "createdDate": "2026-11-27T08:15:00.000Z",
+  "updatedDate": "2026-11-27T08:15:00.000Z",
+  "email": "adaobi@example.com",
+  "phoneNumber": "+2348012345678",
+  "shippingFrom": "UK",
+  "packageName": "Coffee Maker",
+  "trackingNumber": "1Z999AA10123456784",
+  "deliveryName": "Adaobi Okafor",
+  "deliveryAddress": "268 Herbert Macaulay Way",
+  "deliveryState": "Lagos",
+  "deliveryCity": "Yaba",
+  "lastMileTrackingUrl": "",
+  "estimatedWeight": 1,
+  "actualWeight": 0,
+  "itemDescription": "[{\"amountDue\":150,\"category\":\"Appliance\",\"estimatedWeight\":1,\"additionalInformation\":\"Handle with care\",\"quantity\":1,\"trackingNumber\":\"1Z999AA10123456784\",\"proofOfId\":\"https://example.com/id.pdf\",\"evidenceOfPurchase\":\"https://example.com/receipt.pdf\"}]",
+  "amountDue": 150,
+  "receiverPaymentDetails": false,
+  "uploadingMyDocuments": true,
+  "trackingId": "T728819201",
+  "status": "Draft",
+  "initialCharge": 2500000,
+  "isInitialChargePaid": false,
+  "finalCharge": 0,
+  "isFinalChargePaid": false,
+  "insuranceType": "None",
+  "pricingTier": "Express",
+  "insuranceCharge": 0,
+  "discount": 0,
+  "totalCharge": 2500000,
+  "couponApplied": "",
+  "couponAppliedAmount": 0
+}
+```
+
+## Response fields
+The following table describes the response fields:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Unique database ID of the Shop & Ship order |
+| `createdDate` | `string` | Creation date in ISO 8601 format |
+| `updatedDate` | `string` | Last update date in ISO 8601 format |
+| `email` | `string` | Customer's email address |
+| `phoneNumber` | `string` | Customer's phone number |
+| `shippingFrom` | `string` | Origin country or hub identifier |
+| `packageName` | `string` | Name of the package |
+| `trackingNumber` | `string` | Inbound tracking number to Topship's overseas hub |
+| `deliveryName` | `string` | Recipient's full name |
+| `deliveryAddress` | `string` | Destination street address |
+| `deliveryState` | `string` | Destination state name |
+| `deliveryCity` | `string` | Destination city name |
+| `lastMileTrackingUrl` | `string` | Tracking URL for last-mile delivery, when assigned |
+| `estimatedWeight` | `number` | Total estimated weight in kilograms |
+| `actualWeight` | `number` | Actual weight measured at the overseas warehouse in kilograms |
+| `itemDescription` | `string` | JSON-stringified array of item details |
+| `amountDue` | `number` | Total declared amount due |
+| `receiverPaymentDetails` | `boolean` | Whether payment details belong to the receiver |
+| `uploadingMyDocuments` | `boolean` | Whether the customer uploaded their own documents |
+| `trackingId` | `string` | Topship tracking ID |
+| `status` | `string` | Order status. Starts as `"Draft"` |
+| `initialCharge` | `number` | Initial shipping charge in kobo |
+| `isInitialChargePaid` | `boolean` | Whether you paid the initial charge |
+| `finalCharge` | `number` | Final shipping charge in kobo after actual weight measurement |
+| `isFinalChargePaid` | `boolean` | Whether you paid the final charge |
+| `insuranceType` | `string` | Selected insurance type: `None`, `Premium`, or `Extended` |
+| `pricingTier` | `string` | Selected pricing tier: `Budget`, `Express`, `Standard`, `Premium`, or `Regular` |
+| `insuranceCharge` | `number` | Insurance charge in kobo |
+| `discount` | `number` | Discount amount in kobo |
+| `totalCharge` | `number` | Total charge in kobo |
+| `couponApplied` | `string` | Applied coupon code, if any |
+| `couponAppliedAmount` | `number` | Discount amount from the applied coupon in kobo |
