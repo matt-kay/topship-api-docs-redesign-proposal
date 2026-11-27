@@ -1,0 +1,117 @@
+---
+sidebar_position: 2
+description: Filter booked shipments, retrieve a single shipment by ID, and query live tracking details by tracking ID.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Track and filter shipments
+This guide shows you how to look up a single shipment's live location by `trackingId`, fetch full shipment metadata by `id`, and paginate or filter your booked shipments list.
+
+## Choose the right lookup endpoint
+Topship provides three endpoints for reading shipment information. The following table compares them:
+
+| Endpoint | Lookup key | Use it for |
+| :--- | :--- | :--- |
+| [`GET /api/track-shipment`](/docs/reference/shipments/track-shipment) | `trackingId`, for example `T619979552` | Showing a customer their package's current status, status message, item location, and transshipment point |
+| [`GET /api/get-shipment/{id}`](/docs/reference/shipments/get-shipment-by-id) | `id`, the database ID | Fetching complete billing, label, invoice, and item details for one shipment in your backend |
+| [`GET /api/get-shipments`](/docs/reference/shipments/get-shipments) | `filter` object | Building an order history dashboard, reconciling paid vs. unpaid drafts, or checking shipments with expired SLAs |
+
+## Track a shipment by tracking ID
+Pass the `trackingId` query parameter to `/api/track-shipment`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/track-shipment?trackingId=T619979552" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function trackShipment(trackingId) {
+  const params = new URLSearchParams({ trackingId });
+  const response = await fetch(`${BASE_URL}/track-shipment?${params}`, {
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+trackShipment("T619979552")
+  .then((data) => {
+    console.log(`Status: ${data.status} - ${data.message}`);
+    console.log(`Location: ${data.itemLocation}`);
+  })
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+## Filter and paginate booked shipments
+Pass a JSON-encoded `filter` query parameter to `/api/get-shipments`. You can filter by `take`, `page`, `dateRange`, `keyword`, `shipmentStatus`, `isPaid`, `shipmentRoute`, `pricingTier`, `itemCollectionMode`, `insuranceType`, `isSLAExpired`, and `estimatedDeliveryDate`.
+
+The following example fetches page 1 with 10 items per page of paid export shipments created in November 2026:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --get "https://topship-staging.africa/api/get-shipments" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode 'filter={"take":10,"page":1,"isPaid":true,"shipmentRoute":"Export","dateRange":{"from":"2026-11-01T00:00:00.000Z","to":"2026-11-30T23:59:59.000Z"}}'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function listShipments(filter) {
+  const params = new URLSearchParams({
+    filter: JSON.stringify(filter),
+  });
+
+  const response = await fetch(`${BASE_URL}/get-shipments?${params}`, {
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+listShipments({
+  take: 10,
+  page: 1,
+  isPaid: true,
+  shipmentRoute: "Export",
+  dateRange: {
+    from: "2026-11-01T00:00:00.000Z",
+    to: "2026-11-30T23:59:59.000Z",
+  },
+})
+  .then((data) => {
+    console.log(`Page ${data.currentPage} of ${data.totalPages} (${data.totalCount} total)`);
+    for (const shipment of data.list) {
+      console.log(shipment.trackingId, shipment.shipmentStatus, shipment.totalCharge);
+    }
+  })
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+For every filter and response field, see [Booked shipments](/docs/reference/shipments/get-shipments).

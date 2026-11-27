@@ -1,0 +1,88 @@
+---
+sidebar_position: 3
+description: Cancel a draft or confirmed shipment before Topship begins processing it.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Cancel a shipment
+This guide shows you how to check whether a shipment is eligible for API cancellation and how to cancel it with `/api/cancel-shipment`.
+
+## Check eligibility first
+You can cancel a shipment through the API only if its `shipmentStatus` is one of these two values:
+
+- `Draft`
+- `Confirmed`
+
+:::warning
+
+You can't cancel shipments with any status other than `Draft` or `Confirmed` through `/api/cancel-shipment`. Once a shipment moves to `AwaitingPickUp`, `RiderAssigned`, `ReceivedAtHub`, `InTransit`, or any other processing status, contact Topship customer service to request cancellation.
+
+:::
+
+## 1. Check the current status
+If you aren't sure of the shipment's current status, fetch it first with [`GET /api/get-shipment/{id}`](/docs/reference/shipments/get-shipment-by-id) and verify that `shipmentStatus` is `"Draft"` or `"Confirmed"`.
+
+## 2. Cancel the shipment
+Send a `POST` request to `/api/cancel-shipment` with the shipment's database `id` in the request body:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/cancel-shipment" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "id": "5e9f8f9f8d8f8d8f8d8f8f8f"
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function cancelShipment(shipmentId) {
+  const getResponse = await fetch(`${BASE_URL}/get-shipment/${shipmentId}`, {
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!getResponse.ok) {
+    throw new Error(`Failed to fetch shipment: ${getResponse.status}`);
+  }
+
+  const shipment = await getResponse.json();
+  const cancellableStatuses = ["Draft", "Confirmed"];
+
+  if (!cancellableStatuses.includes(shipment.shipmentStatus)) {
+    throw new Error(
+      `Cannot cancel shipment in status "${shipment.shipmentStatus}" via API. Contact Topship customer service.`,
+    );
+  }
+
+  const cancelResponse = await fetch(`${BASE_URL}/cancel-shipment`, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ id: shipmentId }),
+  });
+
+  if (!cancelResponse.ok) {
+    throw new Error(`Cancel failed: ${cancelResponse.status} ${cancelResponse.statusText}`);
+  }
+
+  return cancelResponse.json();
+}
+
+cancelShipment("5e9f8f9f8d8f8d8f8d8f8f8f")
+  .then((updated) => console.log("New status:", updated.shipmentStatus))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+For the full response schema, see [Cancel a shipment](/docs/reference/shipments/cancel-shipment).

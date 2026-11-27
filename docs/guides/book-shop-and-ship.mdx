@@ -1,0 +1,198 @@
+---
+sidebar_position: 1
+description: Quote, save, and pay for a Shop & Ship import order with the Topship API.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Book a Shop & Ship order
+Use the Shop & Ship endpoints when a customer buys goods from an overseas store—such as in the UK, the United States, or China—and ships them to a Topship overseas hub for delivery to Nigeria.
+
+This guide shows you how to get a Shop & Ship quote, format the stringified `itemDescription` array, save the order as a draft, and pay for it from your wallet.
+
+## Before you start
+You need:
+
+- Your Topship bearer token. See [Request your API keys](/docs/get-started/request-api-keys).
+- The origin country code or name, such as `"UK"`, whether it's a China import in `isChinaImport`, and the category and estimated weight of each item. See [Item categories and enums](/docs/concepts/item-categories).
+
+## 1. Get a Shop & Ship quote
+Send a `GET` request to `/api/get-shopnship-rates` with the `input` query parameter containing `shippingFrom`, `isChinaImport`, and `items`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --get "https://topship-staging.africa/api/get-shopnship-rates" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode 'input={"shippingFrom":"UK","isChinaImport":false,"items":[{"category":"Appliance","weight":1}]}'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const input = {
+  shippingFrom: "UK",
+  isChinaImport: false,
+  items: [{ category: "Appliance", weight: 1 }],
+};
+
+const params = new URLSearchParams({ input: JSON.stringify(input) });
+const response = await fetch(`${BASE_URL}/get-shopnship-rates?${params}`, {
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+  },
+});
+
+const quotes = await response.json();
+console.log(quotes);
+```
+  </TabItem>
+</Tabs>
+
+The response returns an array of quotes in kobo, along with the foreign exchange rate in USD:
+
+```json
+[
+  {
+    "mode": "Express",
+    "cost": 2500000,
+    "currency": "KOBO",
+    "duration": "5-7 business days",
+    "foreignExchangeCost": 15,
+    "foreignExchangeRate": 1666.67,
+    "foreignExchangeCurrency": "USD",
+    "pricingTier": "Express"
+  }
+]
+```
+
+Copy `cost` and `pricingTier` from the quote you want. You must pass `cost` as `shopnship.initialCharge` in the next step.
+
+## 2. Save the Shop & Ship order as a draft
+Send a `POST` request to `/api/save-shopnship`. Note two rules on this payload:
+
+- `shopnship.itemDescription` must be a **JSON-encoded string** of an array of item objects, not a raw array.
+- Every charge is in kobo, **except** `amountDue` inside `itemDescription`, which isn't multiplied by 100.
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/save-shopnship" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "coupon": "",
+    "shopnship": {
+      "itemDescription": "[{\"quantity\":\"1\",\"proofOfId\":\"https://example.com/id.pdf\",\"amountDue\":150,\"trackingNumber\":\"1Z999AA10123456784\",\"estimatedWeight\":1,\"evidenceOfPurchase\":\"https://example.com/receipt.pdf\",\"additionalInformation\":\"Handle with care\",\"category\":\"Appliance\"}]",
+      "email": "adaobi@example.com",
+      "phoneNumber": "+2348012345678",
+      "packageName": "Coffee Maker",
+      "shippingFrom": "UK",
+      "deliveryName": "Adaobi Okafor",
+      "deliveryCity": "Yaba",
+      "deliveryState": "Lagos",
+      "initialCharge": 2500000,
+      "deliveryAddress": "268 Herbert Macaulay Way",
+      "insuranceCharge": 0,
+      "uploadingMyDocuments": true,
+      "receiverPaymentDetails": false,
+      "insuranceType": "None",
+      "pricingTier": "Express"
+    }
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const itemDescription = JSON.stringify([
+  {
+    quantity: "1",
+    proofOfId: "https://example.com/id.pdf",
+    amountDue: 150, // Exception: amountDue inside itemDescription is not in kobo
+    trackingNumber: "1Z999AA10123456784",
+    estimatedWeight: 1,
+    evidenceOfPurchase: "https://example.com/receipt.pdf",
+    additionalInformation: "Handle with care",
+    category: "Appliance",
+  },
+]);
+
+const response = await fetch(`${BASE_URL}/save-shopnship`, {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    coupon: "",
+    shopnship: {
+      itemDescription,
+      email: "adaobi@example.com",
+      phoneNumber: "+2348012345678",
+      packageName: "Coffee Maker",
+      shippingFrom: "UK",
+      deliveryName: "Adaobi Okafor",
+      deliveryCity: "Yaba",
+      deliveryState: "Lagos",
+      initialCharge: 2500000, // From /get-shopnship-rates (in kobo)
+      deliveryAddress: "268 Herbert Macaulay Way",
+      insuranceCharge: 0,
+      uploadingMyDocuments: true,
+      receiverPaymentDetails: false,
+      insuranceType: "None",
+      pricingTier: "Express",
+    },
+  }),
+});
+
+const order = await response.json();
+console.log("Order ID:", order.id, "Tracking ID:", order.trackingId);
+```
+  </TabItem>
+</Tabs>
+
+## 3. Pay for the order
+Pass the returned `id` to `/api/pay-from-wallet` to pay for the draft Shop & Ship order:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request POST \
+  --url "https://topship-staging.africa/api/pay-from-wallet" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "detail": {
+      "shipmentId": "65ce1a4f9d8f8d8f8d8f8f8f"
+    }
+  }'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+const response = await fetch(`${BASE_URL}/pay-from-wallet`, {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer YOUR_API_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    detail: {
+      shipmentId: "65ce1a4f9d8f8d8f8d8f8f8f",
+    },
+  }),
+});
+
+console.log(await response.json());
+```
+  </TabItem>
+</Tabs>
+
+For full field tables, see [Shop & Ship rates](/docs/reference/rates-and-quotes/shop-and-ship-rates), [Save a Shop & Ship order](/docs/reference/shipments/save-shop-and-ship), and [Pay for a shipment](/docs/reference/shipments/pay-from-wallet).
