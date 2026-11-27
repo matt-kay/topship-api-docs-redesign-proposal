@@ -1,0 +1,104 @@
+---
+sidebar_position: 3
+description: Endpoint reference for getting last-mile pickup rates from the sender's address to the nearest Topship hub.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Pickup rates
+Use the pickup rates endpoint to get the rates for picking up a shipment from the sender's address and delivering it to the nearest Topship drop-off hub.
+
+Call this endpoint when `itemCollectionMode` is `PickUp`. Pass the returned `pickupCharge`, `deliveryLocation`, `pickupId`, and `partner`—sent as `pickupPartner`—when you [save a shipment](/docs/reference/shipments/save-shipment).
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/get-pickup-rates" auth="Bearer YOUR_API_KEY" />
+
+## Request
+Pass a JSON-encoded `input` object in the query string:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --get "https://topship-staging.africa/api/get-pickup-rates" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode 'input={"senderDetail":{"addressLine1":"268, Herbert Macaulay way","addressLine2":"","country":"Nigeria","countryCode":"NG","state":"Lagos","city":"Yaba"},"pickupDate":"2024-02-15T09:14:29.000Z"}'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function getPickupRates({ senderDetail, pickupDate }) {
+  const params = new URLSearchParams({
+    input: JSON.stringify({ senderDetail, pickupDate }),
+  });
+
+  const response = await fetch(`${BASE_URL}/get-pickup-rates?${params}`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getPickupRates({
+  senderDetail: {
+    addressLine1: "268, Herbert Macaulay way",
+    addressLine2: "",
+    country: "Nigeria",
+    countryCode: "NG",
+    state: "Lagos",
+    city: "Yaba",
+  },
+  pickupDate: "2024-02-15T09:14:29.000Z",
+})
+  .then((pickupOptions) => console.log("Pickup options:", pickupOptions))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The `input` query parameter accepts a JSON object. The following table describes the fields inside `input`:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `senderDetail` | Yes | `object` | Address where the courier picks up the package |
+| `senderDetail.addressLine1` | Yes | `string` | Primary street address, up to 45 characters |
+| `senderDetail.addressLine2` | No | `string` | Additional address line, or empty string `""` |
+| `senderDetail.country` | Yes | `string` | Country name, for example `"Nigeria"` |
+| `senderDetail.countryCode` | Yes | `string` | Two-letter country code, for example `"NG"` |
+| `senderDetail.state` | Yes | `string` | State name, for example `"Lagos"` |
+| `senderDetail.city` | Yes | `string` | City name, for example `"Yaba"` |
+| `pickupDate` | Yes | `string` | Requested pickup date and time in ISO 8601 format, for example `"2024-02-15T09:14:29.000Z"` |
+
+## Response
+```json
+[
+  {
+    "pickupCharge": 250000,
+    "deliveryLocation": "Topship Yaba Hub",
+    "partnerLogoUrl": "https://example.com/fez-logo.png",
+    "pickupId": "pk_987654321",
+    "partner": "Fez"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of pickup options. The following table describes the fields on each pickup option:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `pickupCharge` | `number` | Pickup fee in kobo. Pass this as `pickupCharge` in [Save a shipment](/docs/reference/shipments/save-shipment) |
+| `deliveryLocation` | `string` | Topship drop-off hub where the courier delivers the package. Pass this as `deliveryLocation` in [Save a shipment](/docs/reference/shipments/save-shipment) |
+| `partnerLogoUrl` | `string` | URL of the pickup partner's logo image |
+| `pickupId` | `string` | Unique identifier for this pickup quote. Pass this as `pickupId` in [Save a shipment](/docs/reference/shipments/save-shipment) |
+| `partner` | `string` | Last-mile courier partner: `Fez`, `Standard`, `Dellyman`, `Sendstack`, or `Messenger`. Pass this as `pickupPartner` in [Save a shipment](/docs/reference/shipments/save-shipment) |

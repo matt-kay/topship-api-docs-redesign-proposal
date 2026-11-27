@@ -1,0 +1,101 @@
+---
+sidebar_position: 2
+description: Endpoint reference for getting Shop & Ship import quotes and foreign exchange rates.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Shop & Ship rates
+Use the Shop & Ship rates endpoint to get import shipping prices, estimated delivery durations, foreign exchange rates, and pricing tiers for items shipped from an overseas hub into Nigeria.
+
+Pass the returned `cost` as `shopnship.initialCharge` when you [save a Shop & Ship order](/docs/reference/shipments/save-shop-and-ship).
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/get-shopnship-rates" auth="Bearer YOUR_API_KEY" />
+
+## Request
+Pass a JSON-encoded `input` object in the query string:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --get "https://topship-staging.africa/api/get-shopnship-rates" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode 'input={"shippingFrom":"UK","isChinaImport":false,"items":[{"category":"Appliance","weight":1}]}'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function getShopAndShipRates({ shippingFrom, isChinaImport, items }) {
+  const params = new URLSearchParams({
+    input: JSON.stringify({ shippingFrom, isChinaImport, items }),
+  });
+
+  const response = await fetch(`${BASE_URL}/get-shopnship-rates?${params}`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getShopAndShipRates({
+  shippingFrom: "UK",
+  isChinaImport: false,
+  items: [{ category: "Appliance", weight: 1 }],
+})
+  .then((rates) => console.log("Shop & Ship rates:", rates))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The `input` query parameter accepts a JSON object. The following table describes the fields inside `input`:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `shippingFrom` | Yes | `string` | Origin country or hub identifier, for example `"UK"` |
+| `isChinaImport` | Yes | `boolean` | `true` if the order ships from China, otherwise `false` |
+| `items` | Yes | `array` | Array of item objects to quote |
+| `items[].weight` | Yes | `number` | Estimated weight of the item in kilograms |
+| `items[].category` | Yes | `string` | Item category enum, such as `Appliance` or `LaptopsAndTablets`. For all 50 allowed values, see [Item categories](/docs/concepts/item-categories#item-categories) |
+
+## Response
+```json
+[
+  {
+    "mode": "Express",
+    "cost": 2500000,
+    "currency": "KOBO",
+    "duration": "5-7 business days",
+    "foreignExchangeCost": 15,
+    "foreignExchangeRate": 1666.67,
+    "foreignExchangeCurrency": "USD",
+    "pricingTier": "Express"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of rate objects. The following table describes the fields on each rate object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `mode` | `string` | Shipping mode name |
+| `cost` | `number` | Initial shipping price in kobo. Pass this exact value as `shopnship.initialCharge` in [Save a Shop & Ship order](/docs/reference/shipments/save-shop-and-ship) |
+| `currency` | `string` | Currency unit of `cost`, always `"KOBO"` |
+| `duration` | `string` | Approximate delivery time for the shipment |
+| `foreignExchangeCost` | `number` | Shipping cost in the foreign currency |
+| `foreignExchangeRate` | `number` | Exchange rate used to convert `foreignExchangeCost` to kobo |
+| `foreignExchangeCurrency` | `string` | Foreign currency code, such as `"USD"` |
+| `pricingTier` | `string` | Shop & Ship pricing tier: `Budget`, `Express`, `Standard`, `Premium`, or `Regular` |

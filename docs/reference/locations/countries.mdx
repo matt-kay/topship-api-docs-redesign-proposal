@@ -1,0 +1,78 @@
+---
+sidebar_position: 1
+description: Endpoint reference for listing all countries supported by the Topship API.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Countries
+Use the countries endpoint to fetch the list of countries supported by the Topship API and their two-letter ISO country codes.
+
+Pass the returned `code` as `countryCode` when you look up [states](/docs/reference/locations/states) or [cities](/docs/reference/locations/cities), request [shipment rates](/docs/reference/rates-and-quotes/shipment-rates), or [save a shipment](/docs/reference/shipments/save-shipment).
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/get-countries" auth="Bearer YOUR_API_KEY" />
+
+## Request
+The request has no parameters.
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/get-countries" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function getCountries() {
+  const response = await fetch(`${BASE_URL}/get-countries`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getCountries()
+  .then((countries) => console.log("Supported countries:", countries))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+## Response
+```json
+[
+  {
+    "code": "NG",
+    "name": "Nigeria"
+  },
+  {
+    "code": "GB",
+    "name": "United Kingdom"
+  },
+  {
+    "code": "US",
+    "name": "United States"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of country objects. The following table describes the fields on each country object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `code` | `string` | Two-letter country code, for example `"NG"` |
+| `name` | `string` | Display name of the country, for example `"Nigeria"` |
+

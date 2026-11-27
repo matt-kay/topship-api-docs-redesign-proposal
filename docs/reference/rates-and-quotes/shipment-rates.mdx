@@ -1,0 +1,119 @@
+---
+sidebar_position: 1
+description: Endpoint reference for getting standard domestic and international shipping quotes.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Shipment rates
+Use the shipment rates endpoint to get shipping prices, delivery durations, currencies, and pricing tiers between a sender city and a receiver city for a given package weight.
+
+Pass the returned `cost` as `shipmentCharge` when you [save a shipment](/docs/reference/shipments/save-shipment).
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/get-shipment-rate" auth="Bearer YOUR_API_KEY" />
+
+## Request
+Pass a JSON-encoded `shipmentDetail` object in the query string:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --get "https://topship-staging.africa/api/get-shipment-rate" \
+  --header "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode 'shipmentDetail={"senderDetails":{"cityName":"Yaba","countryCode":"NG"},"receiverDetails":{"cityName":"Washington","countryCode":"US"},"totalWeight":4}'
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function getShipmentRates({ senderCity, senderCountryCode, receiverCity, receiverCountryCode, totalWeight }) {
+  const shipmentDetail = {
+    senderDetails: {
+      cityName: senderCity,
+      countryCode: senderCountryCode,
+    },
+    receiverDetails: {
+      cityName: receiverCity,
+      countryCode: receiverCountryCode,
+    },
+    totalWeight,
+  };
+
+  const params = new URLSearchParams({
+    shipmentDetail: JSON.stringify(shipmentDetail),
+  });
+
+  const response = await fetch(`${BASE_URL}/get-shipment-rate?${params}`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getShipmentRates({
+  senderCity: "Yaba",
+  senderCountryCode: "NG",
+  receiverCity: "Washington",
+  receiverCountryCode: "US",
+  totalWeight: 4,
+})
+  .then((rates) => console.log("Rates:", rates))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The `shipmentDetail` query parameter accepts a JSON object. The following table describes the fields inside `shipmentDetail`:
+
+| Field | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `senderDetails` | Yes | `object` | Origin location details. Note the plural field name `senderDetails` |
+| `senderDetails.cityName` | Yes | `string` | Origin city name, from [Cities](/docs/reference/locations/cities) |
+| `senderDetails.countryCode` | Yes | `string` | Two-letter origin country code, such as `NG`, from [Countries](/docs/reference/locations/countries) |
+| `receiverDetails` | Yes | `object` | Destination location details. Note the plural field name `receiverDetails` |
+| `receiverDetails.cityName` | Yes | `string` | Destination city name, from [Cities](/docs/reference/locations/cities) |
+| `receiverDetails.countryCode` | Yes | `string` | Two-letter destination country code, such as `US`, from [Countries](/docs/reference/locations/countries) |
+| `totalWeight` | Yes | `number` | Total weight of the shipment in kilograms |
+
+## Response
+```json
+[
+  {
+    "mode": "Express",
+    "cost": 4500000,
+    "duration": "3-5 business days",
+    "currency": "NGN",
+    "pricingTier": "Express"
+  },
+  {
+    "mode": "FedEx",
+    "cost": 5200000,
+    "duration": "3-5 business days",
+    "currency": "NGN",
+    "pricingTier": "FedEx"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of rate objects. The following table describes the fields on each rate object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `mode` | `string` | Shipping mode name or carrier description |
+| `cost` | `number` | Shipping price in kobo. Pass this exact value as `shipmentCharge` in [Save a shipment](/docs/reference/shipments/save-shipment) |
+| `duration` | `string` | Approximate delivery time for the shipment |
+| `currency` | `string` | Currency of the quote |
+| `pricingTier` | `string` | Shipping tier category: `Budget`, `Express`, `FedEx`, `Premium`, or `LastMileBudget` |
+

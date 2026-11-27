@@ -1,0 +1,80 @@
+---
+sidebar_position: 2
+description: Endpoint reference for listing states in a country supported by the Topship API.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# States
+Use the states endpoint to fetch the states or regions for a given country code.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/get-states" auth="Bearer YOUR_API_KEY" />
+
+## Request
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://topship-staging.africa/api/get-states?countryCode=NG" \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://topship-staging.africa/api"; // Switch to https://api-topship.com/api for live
+
+async function getStates(countryCode) {
+  const params = new URLSearchParams({ countryCode });
+  const response = await fetch(`${BASE_URL}/get-states?${params}`, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getStates("NG")
+  .then((states) => console.log("States:", states))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The following table describes the query parameter:
+
+| Query parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `countryCode` | Yes | `string` | Two-letter country code from [Countries](/docs/reference/locations/countries), for example `"NG"` |
+
+## Response
+```json
+[
+  {
+    "slug": "lagos",
+    "pk": "NG-LA",
+    "countryCode": "NG",
+    "name": "Lagos",
+    "code": "LA"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of state objects. The following table describes the fields on each state object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `slug` | `string` | URL-friendly state identifier |
+| `pk` | `string` | Primary key for the state record |
+| `countryCode` | `string` | Two-letter country code |
+| `name` | `string` | State name. Pass this as `state` in sender or receiver details |
+| `code` | `string` | Short state code |
+
