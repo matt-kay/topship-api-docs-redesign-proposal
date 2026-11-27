@@ -15,13 +15,6 @@ type WorkflowTrack = {
   cta: string;
 };
 
-type EndpointItem = {
-  method: 'GET' | 'POST';
-  path: string;
-  title: string;
-  to: string;
-};
-
 const WORKFLOW_TRACKS: WorkflowTrack[] = [
   {
     badge: 'Domestic & Export',
@@ -49,107 +42,6 @@ const WORKFLOW_TRACKS: WorkflowTrack[] = [
     endpoints: ['/get-pickup-rates', '/track-shipment', '/get-shipments'],
     to: '/docs/guides/track-and-filter-shipments',
     cta: 'Explore tracking & filtering →',
-  },
-];
-
-const ENDPOINT_GROUPS: {group: string; items: EndpointItem[]}[] = [
-  {
-    group: 'Rates & Quotes',
-    items: [
-      {
-        method: 'GET',
-        path: '/api/get-shipment-rate',
-        title: 'Shipment rates',
-        to: '/docs/reference/rates-and-quotes/shipment-rates',
-      },
-      {
-        method: 'GET',
-        path: '/api/get-shopnship-rates',
-        title: 'Shop & Ship rates',
-        to: '/docs/reference/rates-and-quotes/shop-and-ship-rates',
-      },
-      {
-        method: 'GET',
-        path: '/api/get-pickup-rates',
-        title: 'Pickup rates',
-        to: '/docs/reference/rates-and-quotes/pickup-rates',
-      },
-    ],
-  },
-  {
-    group: 'Locations',
-    items: [
-      {
-        method: 'GET',
-        path: '/api/get-countries',
-        title: 'Countries',
-        to: '/docs/reference/locations/countries',
-      },
-      {
-        method: 'GET',
-        path: '/api/get-states',
-        title: 'States',
-        to: '/docs/reference/locations/states',
-      },
-      {
-        method: 'GET',
-        path: '/api/get-cities',
-        title: 'Cities',
-        to: '/docs/reference/locations/cities',
-      },
-    ],
-  },
-  {
-    group: 'Booking & Wallet Payment',
-    items: [
-      {
-        method: 'POST',
-        path: '/api/save-shipment',
-        title: 'Save a shipment',
-        to: '/docs/reference/shipments/save-shipment',
-      },
-      {
-        method: 'POST',
-        path: '/api/save-shopnship',
-        title: 'Save a Shop & Ship order',
-        to: '/docs/reference/shipments/save-shop-and-ship',
-      },
-      {
-        method: 'POST',
-        path: '/api/pay-from-wallet',
-        title: 'Pay for a shipment',
-        to: '/docs/reference/shipments/pay-from-wallet',
-      },
-    ],
-  },
-  {
-    group: 'Tracking & Management',
-    items: [
-      {
-        method: 'GET',
-        path: '/api/track-shipment',
-        title: 'Track a shipment',
-        to: '/docs/reference/shipments/track-shipment',
-      },
-      {
-        method: 'GET',
-        path: '/api/get-shipments',
-        title: 'Booked shipments',
-        to: '/docs/reference/shipments/get-shipments',
-      },
-      {
-        method: 'GET',
-        path: '/api/get-shipment/{id}',
-        title: 'Get a shipment by ID',
-        to: '/docs/reference/shipments/get-shipment-by-id',
-      },
-      {
-        method: 'POST',
-        path: '/api/cancel-shipment',
-        title: 'Cancel a shipment',
-        to: '/docs/reference/shipments/cancel-shipment',
-      },
-    ],
   },
 ];
 
@@ -183,53 +75,115 @@ function Hero() {
                 Explore API reference
               </Link>
             </div>
-            <div className={styles.quickFacts}>
-              <div>
-                <strong>Bearer Auth</strong>
-                <span>Single token header</span>
-              </div>
-              <div>
-                <strong>Kobo Pricing</strong>
-                <span>All charges × 100 + 7.5% VAT</span>
-              </div>
-              <div>
-                <strong>Draft → Pay Flow</strong>
-                <span>Save drafts before debiting wallet</span>
-              </div>
-            </div>
           </div>
 
           <div className={styles.heroTerminal} aria-label="Sample API request">
             <div className={styles.terminalHeader}>
-              <span className={styles.terminalDots} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className={styles.terminalTitle}>
-                GET /api/get-shipment-rate ({env})
+              <div className={styles.terminalDots} aria-hidden="true">
+                <span className={styles.dotRed} />
+                <span className={styles.dotAmber} />
+                <span className={styles.dotGreen} />
+              </div>
+              <div className={styles.terminalEndpoint}>
+                <span className={styles.methodBadge}>GET</span>
+                <span className={styles.endpointPath}>/api/get-shipment-rate</span>
+              </div>
+              <span
+                className={
+                  env === 'live' ? styles.envBadgeLive : styles.envBadgeSandbox
+                }>
+                {env === 'live' ? 'Live' : 'Sandbox'}
               </span>
             </div>
-            <pre className={styles.terminalCode}>
-              <code>{`curl --get "${baseUrl}/api/get-shipment-rate" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  --data-urlencode 'shipmentDetail={
-    "senderDetails": { "cityName": "Yaba", "countryCode": "NG" },
-    "receiverDetails": { "cityName": "Washington", "countryCode": "US" },
-    "totalWeight": 4
-  }'
 
-# Response (200 OK)
-[
-  {
-    "mode": "Express",
-    "cost": 4500000,
-    "duration": "3-5 business days",
-    "currency": "NGN",
-    "pricingTier": "Express"
-  }
-]`}</code>
-            </pre>
+            <div className={styles.terminalSection}>
+              <div className={styles.paneLabel}>Request</div>
+              <pre className={styles.terminalCode}>
+                <code>
+                  <span className={styles.tokenCmd}>curl</span>{' '}
+                  <span className={styles.tokenFlag}>--get</span>{' '}
+                  <span className={styles.tokenString}>
+                    &quot;{baseUrl}/api/get-shipment-rate&quot;
+                  </span>{' '}
+                  <span className={styles.tokenPunct}>\</span>
+                  {'\n  '}
+                  <span className={styles.tokenFlag}>-H</span>{' '}
+                  <span className={styles.tokenString}>
+                    &quot;Authorization: Bearer YOUR_API_KEY&quot;
+                  </span>{' '}
+                  <span className={styles.tokenPunct}>\</span>
+                  {'\n  '}
+                  <span className={styles.tokenFlag}>--data-urlencode</span>{' '}
+                  <span className={styles.tokenPunct}>&apos;shipmentDetail=&#123;</span>
+                  {'\n    '}
+                  <span className={styles.tokenKey}>&quot;senderDetails&quot;</span>
+                  <span className={styles.tokenPunct}>: &#123; </span>
+                  <span className={styles.tokenKey}>&quot;cityName&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;Yaba&quot;</span>
+                  <span className={styles.tokenPunct}>, </span>
+                  <span className={styles.tokenKey}>&quot;countryCode&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;NG&quot;</span>
+                  <span className={styles.tokenPunct}> &#125;,</span>
+                  {'\n    '}
+                  <span className={styles.tokenKey}>&quot;receiverDetails&quot;</span>
+                  <span className={styles.tokenPunct}>: &#123; </span>
+                  <span className={styles.tokenKey}>&quot;cityName&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;Washington&quot;</span>
+                  <span className={styles.tokenPunct}>, </span>
+                  <span className={styles.tokenKey}>&quot;countryCode&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;US&quot;</span>
+                  <span className={styles.tokenPunct}> &#125;,</span>
+                  {'\n    '}
+                  <span className={styles.tokenKey}>&quot;totalWeight&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenNumber}>4</span>
+                  {'\n  '}
+                  <span className={styles.tokenPunct}>&#125;&apos;</span>
+                </code>
+              </pre>
+            </div>
+
+            <div className={styles.terminalResponseSection}>
+              <div className={styles.paneHeader}>
+                <span className={styles.paneLabel}>Response</span>
+                <span className={styles.statusPill}>200 OK</span>
+              </div>
+              <pre className={styles.terminalCode}>
+                <code>
+                  <span className={styles.tokenPunct}>[&#123;</span>
+                  {'\n  '}
+                  <span className={styles.tokenKey}>&quot;mode&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;Express&quot;</span>
+                  <span className={styles.tokenPunct}>,</span>
+                  {'\n  '}
+                  <span className={styles.tokenKey}>&quot;cost&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenNumber}>4500000</span>
+                  <span className={styles.tokenPunct}>,</span>
+                  {'\n  '}
+                  <span className={styles.tokenKey}>&quot;duration&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;3-5 business days&quot;</span>
+                  <span className={styles.tokenPunct}>,</span>
+                  {'\n  '}
+                  <span className={styles.tokenKey}>&quot;currency&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;NGN&quot;</span>
+                  <span className={styles.tokenPunct}>,</span>
+                  {'\n  '}
+                  <span className={styles.tokenKey}>&quot;pricingTier&quot;</span>
+                  <span className={styles.tokenPunct}>: </span>
+                  <span className={styles.tokenString}>&quot;Express&quot;</span>
+                  {'\n'}
+                  <span className={styles.tokenPunct}>&#125;]</span>
+                </code>
+              </pre>
+            </div>
           </div>
         </div>
       </div>
@@ -269,46 +223,6 @@ export default function Home(): ReactNode {
                 </div>
                 <span className={styles.trackCta}>{track.cta}</span>
               </Link>
-            ))}
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <Heading as="h2" className={styles.sectionTitle}>
-              Endpoint directory
-            </Heading>
-            <p className={styles.sectionSubtitle}>
-              Jump directly to any of the 13 Topship Open Server endpoints.
-            </p>
-          </div>
-          <div className={styles.directoryGrid}>
-            {ENDPOINT_GROUPS.map((group) => (
-              <div key={group.group} className={styles.directoryGroup}>
-                <Heading as="h3" className={styles.directoryGroupTitle}>
-                  {group.group}
-                </Heading>
-                <ul className={styles.endpointList}>
-                  {group.items.map((item) => (
-                    <li key={item.to}>
-                      <Link to={item.to} className={styles.endpointLink}>
-                        <span
-                          className={
-                            item.method === 'GET'
-                              ? styles.badgeGet
-                              : styles.badgePost
-                          }>
-                          {item.method}
-                        </span>
-                        <span className={styles.endpointMeta}>
-                          <strong>{item.title}</strong>
-                          <code>{item.path}</code>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             ))}
           </div>
         </section>
